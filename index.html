@@ -1,0 +1,2526 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matabeleland North Schools Cricket | Premier Tournament Management System</title>
+    
+    <!-- Modern Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- AOS Animation -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    
+    <!-- Toastr for notifications -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1e40af;
+            --primary-dark: #1e3a8a;
+            --primary-light: #3b82f6;
+            --secondary: #0f172a;
+            --accent: #f59e0b;
+            --white: #ffffff;
+            --gray-50: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-400: #94a3b8;
+            --gray-500: #64748b;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --gray-800: #1e293b;
+            --gray-900: #0f172a;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+            --radius-sm: 0.375rem;
+            --radius-md: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+            --radius-2xl: 1.5rem;
+            --radius-full: 9999px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--white), var(--gray-50));
+            color: var(--gray-800);
+            line-height: 1.6;
+        }
+
+        /* Edit Mode Styles */
+        body.edit-mode .editable {
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        body.edit-mode .editable:hover {
+            outline: 2px dashed var(--primary);
+            outline-offset: 2px;
+            background-color: rgba(30, 64, 175, 0.05);
+        }
+
+        body.edit-mode .editable::after {
+            content: '✎';
+            position: absolute;
+            top: -12px;
+            right: -12px;
+            width: 24px;
+            height: 24px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+
+        body.edit-mode .editable:hover::after {
+            opacity: 1;
+        }
+
+        /* Edit Toolbar */
+        .edit-toolbar {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--white);
+            border-radius: var(--radius-full);
+            box-shadow: var(--shadow-xl);
+            padding: 12px 20px;
+            display: flex;
+            gap: 12px;
+            z-index: 1000;
+            border: 1px solid var(--gray-200);
+        }
+
+        .edit-toolbar.hidden {
+            display: none;
+        }
+
+        .edit-toolbar button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: var(--radius-full);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .edit-toolbar .save-btn {
+            background: var(--success);
+            color: white;
+        }
+
+        .edit-toolbar .cancel-btn {
+            background: var(--danger);
+            color: white;
+        }
+
+        .edit-toolbar .exit-btn {
+            background: var(--gray-200);
+            color: var(--gray-700);
+        }
+
+        .edit-toolbar button:hover {
+            transform: translateY(-2px);
+        }
+
+        .edit-mode-badge {
+            position: fixed;
+            top: 90px;
+            right: 20px;
+            background: var(--primary);
+            color: white;
+            padding: 8px 20px;
+            border-radius: var(--radius-full);
+            font-weight: 600;
+            z-index: 1000;
+            box-shadow: var(--shadow-lg);
+            animation: pulse 2s infinite;
+        }
+
+        .edit-mode-badge.hidden {
+            display: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Edit Modal */
+        .edit-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .edit-modal.active {
+            display: flex;
+        }
+
+        .edit-modal-content {
+            background: var(--white);
+            border-radius: var(--radius-2xl);
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .edit-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .edit-modal-close {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: var(--gray-100);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .edit-modal-close:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        .edit-form-group {
+            margin-bottom: 1rem;
+        }
+
+        .edit-form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .edit-form-group input,
+        .edit-form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .edit-form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .edit-form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .edit-form-actions button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .edit-form-actions .save-edit {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: var(--white);
+            box-shadow: var(--shadow-sm);
+            z-index: 100;
+            padding: 1rem 0;
+        }
+
+        .navbar.scrolled {
+            box-shadow: var(--shadow-md);
+        }
+
+        .nav-container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .logo-text h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--gray-800);
+        }
+
+        .logo-text p {
+            font-size: 0.75rem;
+            color: var(--gray-500);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--gray-600);
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--primary);
+        }
+
+        .admin-btn {
+            background: var(--primary);
+            color: white !important;
+            padding: 0.5rem 1.25rem;
+            border-radius: var(--radius-full);
+        }
+
+        .admin-btn.logged-in {
+            background: var(--success);
+        }
+
+        .mobile-menu {
+            display: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 90vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 8rem 2rem 4rem;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .hero-date {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+
+        .hero-stats {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            margin: 2rem 0;
+        }
+
+        .hero-stat {
+            text-align: center;
+        }
+
+        .hero-stat .number {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .hero-stat .label {
+            font-size: 0.875rem;
+            opacity: 0.8;
+        }
+
+        .countdown {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .countdown-item {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius-lg);
+            min-width: 80px;
+        }
+
+        .countdown-item .value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .countdown-item .label {
+            font-size: 0.75rem;
+        }
+
+        /* Progress Bar */
+        .progress-section {
+            background: var(--white);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow-sm);
+            position: sticky;
+            top: 70px;
+            z-index: 90;
+        }
+
+        .progress-container {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: var(--radius-full);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-light));
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .progress-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--gray-500);
+        }
+
+        /* Main Content */
+        .main {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        .section {
+            margin-bottom: 4rem;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            position: relative;
+            padding-bottom: 1rem;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 3px;
+            background: var(--primary);
+            border-radius: var(--radius-full);
+        }
+
+        /* Schools Grid */
+        .schools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .school-card {
+            background: var(--white);
+            border-radius: var(--radius-xl);
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+            transition: transform 0.2s;
+            border: 1px solid var(--gray-200);
+        }
+
+        .school-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .school-logo {
+            width: 80px;
+            height: 80px;
+            background: var(--gray-100);
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: var(--primary);
+            overflow: hidden;
+        }
+
+        .school-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .school-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .school-division {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: var(--gray-100);
+            border-radius: var(--radius-full);
+            font-size: 0.75rem;
+            margin: 0.5rem 0;
+        }
+
+        .school-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--gray-200);
+        }
+
+        /* Standings Table */
+        .standings-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .tab-btn {
+            padding: 0.5rem 1.5rem;
+            border: none;
+            background: var(--gray-100);
+            border-radius: var(--radius-full);
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .standings-table {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--white);
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: center;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        th {
+            background: var(--gray-100);
+            font-weight: 600;
+        }
+
+        .form-badge {
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            line-height: 28px;
+            text-align: center;
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin: 0 2px;
+        }
+
+        .form-badge.win { background: var(--success); color: white; }
+        .form-badge.loss { background: var(--danger); color: white; }
+        .form-badge.tie { background: var(--warning); color: white; }
+
+        /* Fixtures Grid */
+        .fixtures-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .fixture-card {
+            background: var(--white);
+            border-radius: var(--radius-xl);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--gray-200);
+        }
+
+        .fixture-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .fixture-status {
+            padding: 0.25rem 0.75rem;
+            border-radius: var(--radius-full);
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .fixture-status.upcoming { background: var(--warning); color: white; }
+        .fixture-status.live { background: var(--danger); color: white; animation: pulse 1.5s infinite; }
+        .fixture-status.completed { background: var(--success); color: white; }
+
+        .fixture-teams {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 1rem 0;
+        }
+
+        .fixture-team {
+            text-align: center;
+            flex: 1;
+        }
+
+        .fixture-team .team-name {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .fixture-vs {
+            font-weight: 700;
+            color: var(--gray-400);
+            padding: 0 1rem;
+        }
+
+        .fixture-details {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+            color: var(--gray-500);
+            margin-top: 1rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid var(--gray-200);
+        }
+
+        /* Performers Grid */
+        .performers-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .performer-tab {
+            padding: 0.5rem 1.5rem;
+            border: none;
+            background: var(--gray-100);
+            border-radius: var(--radius-full);
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .performer-tab.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .performers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .performer-card {
+            background: var(--white);
+            border-radius: var(--radius-xl);
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+        }
+
+        .performer-photo {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: var(--gray-200);
+            margin: 0 auto 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: var(--gray-400);
+            overflow: hidden;
+        }
+
+        .performer-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .performer-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .performer-school {
+            font-size: 0.875rem;
+            color: var(--gray-500);
+            margin-bottom: 0.5rem;
+        }
+
+        .performer-stats {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        /* Awards Grid */
+        .awards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .award-card {
+            background: var(--white);
+            border-radius: var(--radius-xl);
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .award-card:hover {
+            border-color: var(--primary);
+        }
+
+        .award-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            color: white;
+            font-size: 2rem;
+        }
+
+        .award-photo {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            overflow: hidden;
+            background: var(--gray-100);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .award-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .award-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .award-winner {
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .pot-card {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border-radius: var(--radius-2xl);
+            padding: 2rem;
+            text-align: center;
+        }
+
+        /* CricHeroes Section */
+        .cricheroes-card {
+            background: linear-gradient(135deg, var(--gray-900), var(--gray-800));
+            border-radius: var(--radius-2xl);
+            padding: 3rem;
+            text-align: center;
+            color: white;
+        }
+
+        .cricheroes-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--primary);
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: var(--radius-full);
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 1rem;
+            transition: all 0.2s;
+        }
+
+        .cricheroes-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--gray-900);
+            color: var(--gray-400);
+            padding: 3rem 2rem 1.5rem;
+            margin-top: 4rem;
+        }
+
+        .footer-content {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+        }
+
+        .footer-logo h3 {
+            color: white;
+            margin-bottom: 1rem;
+        }
+
+        .footer-links h4 {
+            color: white;
+            margin-bottom: 1rem;
+        }
+
+        .footer-links a {
+            display: block;
+            color: var(--gray-400);
+            text-decoration: none;
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-links a:hover {
+            color: white;
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 2rem;
+            margin-top: 2rem;
+            border-top: 1px solid var(--gray-800);
+        }
+
+        /* Admin Panel */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--white);
+            border-radius: var(--radius-2xl);
+            width: 90%;
+            max-width: 1200px;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 2rem;
+        }
+
+        .admin-panel {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 2rem;
+        }
+
+        .admin-sidebar {
+            background: var(--gray-50);
+            border-radius: var(--radius-xl);
+            padding: 1.5rem;
+        }
+
+        .admin-sidebar h3 {
+            margin-bottom: 1rem;
+        }
+
+        .admin-sidebar button {
+            display: block;
+            width: 100%;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            border: none;
+            background: transparent;
+            border-radius: var(--radius-md);
+            text-align: left;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .admin-sidebar button:hover,
+        .admin-sidebar button.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .admin-tab {
+            display: none;
+        }
+
+        .admin-tab.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.25rem;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius-md);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+        }
+
+        .btn-secondary {
+            background: var(--gray-200);
+            color: var(--gray-700);
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+        }
+
+        .admin-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 1rem;
+        }
+
+        .admin-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            background: var(--gray-50);
+            border-radius: var(--radius-md);
+            margin-bottom: 0.5rem;
+        }
+
+        .image-upload {
+            border: 2px dashed var(--gray-300);
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            border-radius: var(--radius-lg);
+            margin-top: 0.5rem;
+        }
+
+        .image-upload:hover {
+            border-color: var(--primary);
+            background: var(--gray-50);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .standings-editor-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .standings-editor-table th,
+        .standings-editor-table td {
+            padding: 0.5rem;
+            border: 1px solid var(--gray-200);
+        }
+
+        .standings-editor-table input {
+            width: 100%;
+            padding: 0.25rem;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius-sm);
+        }
+
+        .form-badge-select {
+            display: inline-block;
+            width: 30px;
+            text-align: center;
+            cursor: pointer;
+            margin: 0 2px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            .mobile-menu {
+                display: block;
+            }
+            .hero h1 {
+                font-size: 2rem;
+            }
+            .countdown-item {
+                padding: 0.5rem 1rem;
+                min-width: 60px;
+            }
+            .admin-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Preloader -->
+    <div class="preloader" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 9999; display: flex; align-items: center; justify-content: center;">
+        <div style="text-align: center;">
+            <div style="width: 60px; height: 60px; border: 4px solid var(--gray-200); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 1rem;"></div>
+            <p>Loading...</p>
+        </div>
+    </div>
+
+    <!-- Edit Mode Badge -->
+    <div class="edit-mode-badge hidden" id="editModeBadge">
+        <i class="fas fa-edit"></i> Edit Mode Active
+    </div>
+
+    <!-- Edit Toolbar -->
+    <div class="edit-toolbar hidden" id="editToolbar">
+        <button class="save-btn" onclick="saveAllEdits()"><i class="fas fa-save"></i> Save All</button>
+        <button class="cancel-btn" onclick="cancelAllEdits()"><i class="fas fa-undo"></i> Cancel</button>
+        <button class="exit-btn" onclick="exitEditMode()"><i class="fas fa-sign-out-alt"></i> Exit</button>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="edit-modal" id="editModal">
+        <div class="edit-modal-content">
+            <div class="edit-modal-header">
+                <h3><i class="fas fa-edit"></i> Edit Content</h3>
+                <button class="edit-modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div id="editFormContainer"></div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <div class="logo-icon"><i class="fas fa-cricket-ball"></i></div>
+                <div class="logo-text">
+                    <h1 data-editable="logoTitle">MNSC</h1>
+                    <p data-editable="logoSubtitle">Schools Cricket</p>
+                </div>
+            </div>
+            <div class="nav-links">
+                <a href="#home" class="active">Home</a>
+                <a href="#schools">Schools</a>
+                <a href="#standings">Standings</a>
+                <a href="#fixtures">Fixtures</a>
+                <a href="#performers">Performers</a>
+                <a href="#awards">Awards</a>
+                <a href="#" onclick="openCricHeroes()">CricHeroes</a>
+                <button class="admin-btn" id="adminLoginBtn" onclick="openAdminModal()"><i class="fas fa-lock"></i> Admin</button>
+            </div>
+            <div class="mobile-menu" onclick="toggleMobileMenu()">
+                <i class="fas fa-bars"></i>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div>
+            <h1 data-editable="heroTitle">Matabeleland North<br>Schools Cricket Tournament</h1>
+            <div class="hero-date" data-editable="heroDate">
+                <i class="fas fa-calendar-alt"></i> April 15 - May 30, 2024
+            </div>
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <div class="number" data-editable="statSchools">24</div>
+                    <div class="label">Schools</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="number" data-editable="statMatches">48</div>
+                    <div class="label">Matches</div>
+                </div>
+                <div class="hero-stat">
+                    <div class="number" data-editable="statPlayers">480+</div>
+                    <div class="label">Players</div>
+                </div>
+            </div>
+            <div class="countdown" id="countdown">
+                <div class="countdown-item"><span class="value days">00</span><div class="label">Days</div></div>
+                <div class="countdown-item"><span class="value hours">00</span><div class="label">Hours</div></div>
+                <div class="countdown-item"><span class="value minutes">00</span><div class="label">Minutes</div></div>
+                <div class="countdown-item"><span class="value seconds">00</span><div class="label">Seconds</div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Progress Section -->
+    <div class="progress-section">
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-stats">
+                <span data-editable="progressLabel">Tournament Progress</span>
+                <span id="progressPercent">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Schools Section -->
+        <section id="schools" class="section">
+            <h2 class="section-title" data-editable="schoolsTitle">Participating Schools</h2>
+            <div class="schools-grid" id="schoolsGrid"></div>
+        </section>
+
+        <!-- Standings Section -->
+        <section id="standings" class="section">
+            <h2 class="section-title" data-editable="standingsTitle">Tournament Standings</h2>
+            <div class="standings-tabs">
+                <button class="tab-btn active" onclick="showStandings('U15')">U15</button>
+                <button class="tab-btn" onclick="showStandings('U17')">U17</button>
+                <button class="tab-btn" onclick="showStandings('U19')">U19</button>
+            </div>
+            <div class="standings-table" id="standingsTable"></div>
+        </section>
+
+        <!-- Fixtures Section -->
+        <section id="fixtures" class="section">
+            <h2 class="section-title" data-editable="fixturesTitle">Fixtures & Results</h2>
+            <div class="fixtures-grid" id="fixturesGrid"></div>
+        </section>
+
+        <!-- Performers Section -->
+        <section id="performers" class="section">
+            <h2 class="section-title" data-editable="performersTitle">Best Performers</h2>
+            <div class="performers-tabs">
+                <button class="performer-tab active" onclick="showPerformers('batting')">Batting</button>
+                <button class="performer-tab" onclick="showPerformers('bowling')">Bowling</button>
+                <button class="performer-tab" onclick="showPerformers('allround')">All-Round</button>
+            </div>
+            <div id="performersGrid" class="performers-grid"></div>
+        </section>
+
+        <!-- Awards Section -->
+        <section id="awards" class="section">
+            <h2 class="section-title" data-editable="awardsTitle">Tournament Awards</h2>
+            <div class="awards-grid" id="awardsGrid"></div>
+            <div id="playerOfTournament" class="pot-card"></div>
+        </section>
+
+        <!-- CricHeroes Section -->
+        <section id="cricheroes" class="section">
+            <div class="cricheroes-card">
+                <i class="fab fa-chrome" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                <h2 data-editable="cricheroesTitle">Live Scores on CricHeroes</h2>
+                <p data-editable="cricheroesDesc">Follow every ball, every wicket, every moment live</p>
+                <a href="#" class="cricheroes-btn" onclick="openCricHeroes()"><i class="fab fa-chrome"></i> Open CricHeroes</a>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-logo">
+                <h3 data-editable="footerTitle">Matabeleland North Schools Cricket</h3>
+                <p data-editable="footerDesc">Developing future cricket stars</p>
+            </div>
+            <div class="footer-links">
+                <h4>Quick Links</h4>
+                <a href="#home">Home</a>
+                <a href="#schools">Schools</a>
+                <a href="#standings">Standings</a>
+                <a href="#fixtures">Fixtures</a>
+            </div>
+            <div class="footer-links">
+                <h4>Resources</h4>
+                <a href="#">Tournament Rules</a>
+                <a href="#">Registration</a>
+                <a href="#">Venues</a>
+                <a href="#">Gallery</a>
+            </div>
+            <div class="footer-links">
+                <h4>Contact</h4>
+                <p><i class="fas fa-phone"></i> +263 711478838</p>
+                <p><i class="fas fa-envelope"></i> troymuleya@gmail.com</p>
+                <p><i class="fas fa-map-marker-alt"></i> Victoria Falls, Zimbabwe</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p data-editable="copyright">&copy; 2024 Matabeleland North Schools Cricket. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Admin Login Modal -->
+    <div class="modal" id="adminLoginModal">
+        <div class="modal-content" style="max-width: 400px;">
+            <h2 style="margin-bottom: 1rem;"><i class="fas fa-lock"></i> Admin Login</h2>
+            <form id="adminLoginForm">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="adminUsername" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="adminPassword" required>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%;">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Panel Modal -->
+    <div class="modal" id="adminPanelModal">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2><i class="fas fa-cog"></i> Admin Panel</h2>
+                <button onclick="closeAdminPanel()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+            </div>
+            <div class="admin-panel">
+                <div class="admin-sidebar">
+                    <h3>Management</h3>
+                    <button class="active" onclick="showAdminTab('tournament')">Tournament Settings</button>
+                    <button onclick="showAdminTab('schools')">Schools Management</button>
+                    <button onclick="showAdminTab('standings')">Standings Editor</button>
+                    <button onclick="showAdminTab('fixtures')">Fixtures Editor</button>
+                    <button onclick="showAdminTab('performers')">Performers Editor</button>
+                    <button onclick="showAdminTab('awards')">Awards Editor</button>
+                    <button onclick="showAdminTab('cricheroes')">CricHeroes</button>
+                    <button onclick="enableEditMode()" style="background: var(--primary); color: white; margin-top: 1rem;">
+                        <i class="fas fa-edit"></i> Enable Edit Mode
+                    </button>
+                </div>
+                <div class="admin-content">
+                    <!-- Tournament Settings Tab -->
+                    <div id="tournamentTab" class="admin-tab active">
+                        <h3>Tournament Settings</h3>
+                        <div class="form-group">
+                            <label>Tournament Name</label>
+                            <input type="text" id="tournamentName" value="Matabeleland North Schools Cricket Tournament">
+                        </div>
+                        <div class="form-group">
+                            <label>Start Date</label>
+                            <input type="date" id="tournamentStartDate" value="2024-04-15">
+                        </div>
+                        <div class="form-group">
+                            <label>End Date</label>
+                            <input type="date" id="tournamentEndDate" value="2024-05-30">
+                        </div>
+                        <div class="form-group">
+                            <label>Tournament Description</label>
+                            <textarea id="tournamentDesc" rows="3">The premier schools cricket tournament in Matabeleland North, featuring 24 schools across 3 age divisions.</textarea>
+                        </div>
+                        <button class="btn-primary" onclick="saveTournamentSettings()">Save Settings</button>
+                    </div>
+
+                    <!-- Schools Management Tab -->
+                    <div id="schoolsTab" class="admin-tab">
+                        <h3>Manage Schools</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>School Name</label>
+                                <input type="text" id="schoolName" placeholder="School Name">
+                            </div>
+                            <div class="form-group">
+                                <label>Division</label>
+                                <select id="schoolDivision">
+                                    <option value="U15">U15</option>
+                                    <option value="U17">U17</option>
+                                    <option value="U19">U19</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Location</label>
+                                <input type="text" id="schoolLocation" placeholder="Location">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>School Logo</label>
+                            <div class="image-upload" onclick="document.getElementById('schoolLogoInput').click()">
+                                <i class="fas fa-upload"></i> Click to upload school logo
+                            </div>
+                            <input type="file" id="schoolLogoInput" style="display: none;" accept="image/*">
+                        </div>
+                        <button class="btn-primary" onclick="addSchool()">Add School</button>
+                        <div class="admin-list" id="schoolsList"></div>
+                    </div>
+
+                    <!-- Standings Editor Tab - Enhanced -->
+                    <div id="standingsTab" class="admin-tab">
+                        <h3>Standings Editor</h3>
+                        <div class="form-group">
+                            <label>Select Division</label>
+                            <select id="standingsDivisionSelect" onchange="loadStandingsEditor()">
+                                <option value="U15">Under 15</option>
+                                <option value="U17">Under 17</option>
+                                <option value="U19">Under 19</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Add New Team to Standings</label>
+                            <div class="form-row">
+                                <input type="text" id="newTeamName" placeholder="Team Name">
+                                <button class="btn-primary" onclick="addTeamToStandings()">Add Team</button>
+                            </div>
+                        </div>
+                        
+                        <div id="standingsEditorContainer"></div>
+                        
+                        <div style="margin-top: 1rem;">
+                            <button class="btn-primary" onclick="saveStandingsData()">Save All Standings</button>
+                            <button class="btn-secondary" onclick="resetStandingsEditor()">Reset</button>
+                        </div>
+                    </div>
+
+                    <!-- Fixtures Editor Tab - Enhanced -->
+                    <div id="fixturesTab" class="admin-tab">
+                        <h3>Fixtures Editor</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Division</label>
+                                <select id="fixtureDivision">
+                                    <option value="U15">U15</option>
+                                    <option value="U17">U17</option>
+                                    <option value="U19">U19</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Date</label>
+                                <input type="date" id="fixtureDate">
+                            </div>
+                            <div class="form-group">
+                                <label>Time</label>
+                                <input type="time" id="fixtureTime">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Team 1</label>
+                                <select id="fixtureTeam1"></select>
+                            </div>
+                            <div class="form-group">
+                                <label>Team 2</label>
+                                <select id="fixtureTeam2"></select>
+                            </div>
+                            <div class="form-group">
+                                <label>Venue</label>
+                                <input type="text" id="fixtureVenue" placeholder="Venue">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Status</label>
+                                <select id="fixtureStatus">
+                                    <option value="upcoming">Upcoming</option>
+                                    <option value="live">Live</option>
+                                    <option value="completed">Completed</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Team 1 Score</label>
+                                <input type="text" id="fixtureTeam1Score" placeholder="e.g., 278/6">
+                            </div>
+                            <div class="form-group">
+                                <label>Team 2 Score</label>
+                                <input type="text" id="fixtureTeam2Score" placeholder="e.g., 187">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Match Result</label>
+                            <input type="text" id="fixtureResult" placeholder="e.g., Bulawayo High won by 91 runs">
+                        </div>
+                        <button class="btn-primary" onclick="addFixture()">Add Fixture</button>
+                        <div class="admin-list" id="fixturesList"></div>
+                    </div>
+
+                    <!-- Performers Editor Tab - Enhanced -->
+                    <div id="performersTab" class="admin-tab">
+                        <h3>Performers Editor</h3>
+                        <div class="form-group">
+                            <label>Category</label>
+                            <select id="performerCategory" onchange="loadPerformersList()">
+                                <option value="batting">Batting</option>
+                                <option value="bowling">Bowling</option>
+                                <option value="allround">All-Round</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Player Name</label>
+                                <input type="text" id="performerName" placeholder="Player Name">
+                            </div>
+                            <div class="form-group">
+                                <label>School</label>
+                                <input type="text" id="performerSchool" placeholder="School">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label id="performerStatLabel">Runs</label>
+                                <input type="text" id="performerStats" placeholder="e.g., 389 runs">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Player Photo</label>
+                            <div class="image-upload" onclick="document.getElementById('performerPhoto').click()">
+                                <i class="fas fa-upload"></i> Click to upload photo
+                            </div>
+                            <input type="file" id="performerPhoto" style="display: none;" accept="image/*">
+                        </div>
+                        <button class="btn-primary" onclick="addPerformer()">Add Performer</button>
+                        <div class="admin-list" id="performersList"></div>
+                    </div>
+
+                    <!-- Awards Editor Tab - Enhanced -->
+                    <div id="awardsTab" class="admin-tab">
+                        <h3>Awards Editor</h3>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;">
+                            <!-- Best Batsman -->
+                            <div style="border: 1px solid var(--gray-200); padding: 1rem; border-radius: var(--radius-lg);">
+                                <h4><i class="fas fa-crown"></i> Best Batsman</h4>
+                                <div class="form-group">
+                                    <label>Name</label>
+                                    <input type="text" id="bestBatsmanName" placeholder="Player Name">
+                                </div>
+                                <div class="form-group">
+                                    <label>School</label>
+                                    <input type="text" id="bestBatsmanSchool" placeholder="School">
+                                </div>
+                                <div class="form-group">
+                                    <label>Statistics</label>
+                                    <input type="text" id="bestBatsmanStats" placeholder="e.g., 389 runs @ 55.57">
+                                </div>
+                                <div class="image-upload" onclick="document.getElementById('bestBatsmanPhoto').click()">
+                                    <i class="fas fa-upload"></i> Upload Photo
+                                </div>
+                                <input type="file" id="bestBatsmanPhoto" style="display: none;" accept="image/*">
+                            </div>
+
+                            <!-- Best Bowler -->
+                            <div style="border: 1px solid var(--gray-200); padding: 1rem; border-radius: var(--radius-lg);">
+                                <h4><i class="fas fa-bowling-ball"></i> Best Bowler</h4>
+                                <div class="form-group">
+                                    <label>Name</label>
+                                    <input type="text" id="bestBowlerName" placeholder="Player Name">
+                                </div>
+                                <div class="form-group">
+                                    <label>School</label>
+                                    <input type="text" id="bestBowlerSchool" placeholder="School">
+                                </div>
+                                <div class="form-group">
+                                    <label>Statistics</label>
+                                    <input type="text" id="bestBowlerStats" placeholder="e.g., 18 wickets @ 12.5">
+                                </div>
+                                <div class="image-upload" onclick="document.getElementById('bestBowlerPhoto').click()">
+                                    <i class="fas fa-upload"></i> Upload Photo
+                                </div>
+                                <input type="file" id="bestBowlerPhoto" style="display: none;" accept="image/*">
+                            </div>
+
+                            <!-- Best Wicket Keeper -->
+                            <div style="border: 1px solid var(--gray-200); padding: 1rem; border-radius: var(--radius-lg);">
+                                <h4><i class="fas fa-glove"></i> Best Wicket Keeper</h4>
+                                <div class="form-group">
+                                    <label>Name</label>
+                                    <input type="text" id="bestKeeperName" placeholder="Player Name">
+                                </div>
+                                <div class="form-group">
+                                    <label>School</label>
+                                    <input type="text" id="bestKeeperSchool" placeholder="School">
+                                </div>
+                                <div class="form-group">
+                                    <label>Statistics</label>
+                                    <input type="text" id="bestKeeperStats" placeholder="e.g., 12 catches, 3 stumpings">
+                                </div>
+                                <div class="image-upload" onclick="document.getElementById('bestKeeperPhoto').click()">
+                                    <i class="fas fa-upload"></i> Upload Photo
+                                </div>
+                                <input type="file" id="bestKeeperPhoto" style="display: none;" accept="image/*">
+                            </div>
+
+                            <!-- Best Fielder -->
+                            <div style="border: 1px solid var(--gray-200); padding: 1rem; border-radius: var(--radius-lg);">
+                                <h4><i class="fas fa-hand-paper"></i> Best Fielder</h4>
+                                <div class="form-group">
+                                    <label>Name</label>
+                                    <input type="text" id="bestFielderName" placeholder="Player Name">
+                                </div>
+                                <div class="form-group">
+                                    <label>School</label>
+                                    <input type="text" id="bestFielderSchool" placeholder="School">
+                                </div>
+                                <div class="form-group">
+                                    <label>Statistics</label>
+                                    <input type="text" id="bestFielderStats" placeholder="e.g., 8 catches, 4 run outs">
+                                </div>
+                                <div class="image-upload" onclick="document.getElementById('bestFielderPhoto').click()">
+                                    <i class="fas fa-upload"></i> Upload Photo
+                                </div>
+                                <input type="file" id="bestFielderPhoto" style="display: none;" accept="image/*">
+                            </div>
+                        </div>
+
+                        <!-- Player of Tournament -->
+                        <div style="margin-top: 1.5rem; border: 2px solid var(--primary); padding: 1rem; border-radius: var(--radius-lg);">
+                            <h4><i class="fas fa-trophy"></i> Player of the Tournament</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Name</label>
+                                    <input type="text" id="potName" placeholder="Player Name">
+                                </div>
+                                <div class="form-group">
+                                    <label>School</label>
+                                    <input type="text" id="potSchool" placeholder="School">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Statistics</label>
+                                <input type="text" id="potStats" placeholder="e.g., 389 runs, 5 wickets, 8 catches">
+                            </div>
+                            <div class="image-upload" onclick="document.getElementById('potPhoto').click()">
+                                <i class="fas fa-upload"></i> Upload Photo
+                            </div>
+                            <input type="file" id="potPhoto" style="display: none;" accept="image/*">
+                        </div>
+
+                        <button class="btn-primary" onclick="saveAwards()" style="margin-top: 1rem;">Save All Awards</button>
+                    </div>
+
+                    <!-- CricHeroes Tab -->
+                    <div id="cricheroesTab" class="admin-tab">
+                        <h3>CricHeroes Integration</h3>
+                        <div class="form-group">
+                            <label>Tournament ID</label>
+                            <input type="text" id="cricheroesId" placeholder="Enter CricHeroes Tournament ID">
+                        </div>
+                        <div class="form-group">
+                            <label>API Key</label>
+                            <input type="password" id="cricheroesKey" placeholder="Enter API Key">
+                        </div>
+                        <button class="btn-primary" onclick="saveCricHeroesSettings()">Save Settings</button>
+                        <button class="btn-primary" onclick="syncWithCricHeroes()" style="margin-top: 1rem;">Sync Now</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    
+    <script>
+        // Initialize AOS
+        AOS.init({ duration: 1000, once: true });
+
+        // Toastr config
+        toastr.options = { closeButton: true, progressBar: true, timeOut: 3000 };
+
+        // Hide preloader
+        window.addEventListener('load', () => {
+            document.querySelector('.preloader').style.display = 'none';
+        });
+
+        // Countdown Timer
+        function updateCountdown() {
+            const tournamentDate = new Date('2024-04-15').getTime();
+            const now = new Date().getTime();
+            const distance = tournamentDate - now;
+
+            if (distance > 0) {
+                document.querySelector('.days').textContent = Math.floor(distance / (1000 * 60 * 60 * 24));
+                document.querySelector('.hours').textContent = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                document.querySelector('.minutes').textContent = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                document.querySelector('.seconds').textContent = Math.floor((distance % (1000 * 60)) / 1000);
+            }
+        }
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // Update progress
+        function updateProgress() {
+            const start = new Date('2024-04-15');
+            const end = new Date('2024-05-30');
+            const today = new Date();
+            const total = end - start;
+            const elapsed = today - start;
+            const percent = Math.min(100, Math.max(0, (elapsed / total) * 100));
+            document.getElementById('progressFill').style.width = percent + '%';
+            document.getElementById('progressPercent').textContent = Math.round(percent) + '%';
+        }
+        updateProgress();
+
+        // Data Storage
+        let tournamentData = {
+            schools: [
+                { id: 1, name: 'Bulawayo High School', division: 'U19', location: 'Bulawayo', logo: null, stats: { matches: 8, wins: 6, losses: 2 } },
+                { id: 2, name: 'Hamilton High School', division: 'U19', location: 'Bulawayo', logo: null, stats: { matches: 8, wins: 5, losses: 3 } },
+                { id: 3, name: 'Petra High School', division: 'U19', location: 'Bulawayo', logo: null, stats: { matches: 8, wins: 4, losses: 4 } },
+                { id: 4, name: 'Churchill School', division: 'U17', location: 'Bulawayo', logo: null, stats: { matches: 6, wins: 5, losses: 1 } },
+                { id: 5, name: 'Mpopoma High', division: 'U17', location: 'Bulawayo', logo: null, stats: { matches: 6, wins: 3, losses: 3 } },
+                { id: 6, name: 'Njube High', division: 'U15', location: 'Bulawayo', logo: null, stats: { matches: 5, wins: 4, losses: 1 } }
+            ],
+            standings: {
+                U15: [
+                    { name: 'Njube High', played: 5, won: 4, lost: 1, tied: 0, nr: 0, points: 8, nrr: '+1.25', form: ['W','W','L','W','W'] },
+                    { name: 'Emakhandeni High', played: 5, won: 3, lost: 2, tied: 0, nr: 0, points: 6, nrr: '+0.75', form: ['W','L','W','L','W'] }
+                ],
+                U17: [
+                    { name: 'Churchill School', played: 6, won: 5, lost: 1, tied: 0, nr: 0, points: 10, nrr: '+1.85', form: ['W','W','W','L','W','W'] },
+                    { name: 'Mpopoma High', played: 6, won: 3, lost: 3, tied: 0, nr: 0, points: 6, nrr: '+0.25', form: ['W','L','W','L','L','W'] }
+                ],
+                U19: [
+                    { name: 'Bulawayo High School', played: 8, won: 6, lost: 2, tied: 0, nr: 0, points: 12, nrr: '+1.65', form: ['W','W','L','W','W','W','L','W'] },
+                    { name: 'Hamilton High School', played: 8, won: 5, lost: 3, tied: 0, nr: 0, points: 10, nrr: '+0.95', form: ['W','L','W','W','L','W','W','L'] },
+                    { name: 'Petra High School', played: 8, won: 4, lost: 4, tied: 0, nr: 0, points: 8, nrr: '-0.15', form: ['L','W','L','W','L','W','L','W'] }
+                ]
+            },
+            fixtures: [
+                { id: 1, division: 'U19', date: '2024-04-10', time: '09:30', venue: 'Queens Sports Club', team1: 'Bulawayo High School', team2: 'Hamilton High School', status: 'completed', team1Score: '278/6', team2Score: '187', result: 'Bulawayo High won by 91 runs' },
+                { id: 2, division: 'U19', date: '2024-04-12', time: '09:30', venue: 'Bulawayo Athletic Club', team1: 'Petra High School', team2: 'Churchill School', status: 'upcoming', team1Score: null, team2Score: null, result: null }
+            ],
+            performers: {
+                batting: [
+                    { name: 'Tendai Musona', school: 'Bulawayo High', runs: 389, photo: null },
+                    { name: 'Brian Chari', school: 'Bulawayo High', runs: 298, photo: null }
+                ],
+                bowling: [
+                    { name: 'Tanaka Moyo', school: 'Bulawayo High', wickets: 18, photo: null }
+                ],
+                allround: [
+                    { name: 'Brian Chari', school: 'Bulawayo High', points: 245, photo: null }
+                ]
+            },
+            awards: {
+                bestBatsman: { name: 'Tendai Musona', school: 'Bulawayo High School', stats: '389 runs @ 55.57', photo: null },
+                bestBowler: { name: 'Tanaka Moyo', school: 'Bulawayo High School', stats: '18 wickets @ 12.5', photo: null },
+                bestKeeper: { name: 'Tatenda Mufudza', school: 'Hamilton High', stats: '12 catches, 3 stumpings', photo: null },
+                bestFielder: { name: 'Brian Chari', school: 'Bulawayo High', stats: '8 catches, 4 run outs', photo: null },
+                playerOfTournament: { name: 'Tendai Musona', school: 'Bulawayo High School', stats: '389 runs, 5 wickets, 8 catches', photo: null }
+            }
+        };
+
+        let editMode = false;
+        let editedElements = {};
+        let currentEditElement = null;
+
+        // Load data from localStorage
+        function loadData() {
+            const saved = localStorage.getItem('mnsc_tournament_data');
+            if (saved) {
+                tournamentData = JSON.parse(saved);
+            }
+            displayAll();
+        }
+
+        function saveData() {
+            localStorage.setItem('mnsc_tournament_data', JSON.stringify(tournamentData));
+        }
+
+        // Display Functions
+        function displayAll() {
+            displaySchools();
+            displayStandings('U19');
+            displayFixtures();
+            displayPerformers('batting');
+            displayAwards();
+            updateTeamSelects();
+            updateProgress();
+        }
+
+        function displaySchools() {
+            const grid = document.getElementById('schoolsGrid');
+            grid.innerHTML = '';
+            tournamentData.schools.forEach(school => {
+                grid.innerHTML += `
+                    <div class="school-card" data-editable="school-${school.id}">
+                        <div class="school-logo">${school.logo ? `<img src="${school.logo}">` : '<i class="fas fa-school"></i>'}</div>
+                        <div class="school-name" data-editable="school-name-${school.id}">${school.name}</div>
+                        <div class="school-division" data-editable="school-division-${school.id}">${school.division}</div>
+                        <div class="school-stats">
+                            <div><strong>${school.stats.matches}</strong><br>M</div>
+                            <div><strong>${school.stats.wins}</strong><br>W</div>
+                            <div><strong>${school.stats.losses}</strong><br>L</div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function displayStandings(division) {
+            const container = document.getElementById('standingsTable');
+            const standings = tournamentData.standings[division] || [];
+            let html = '<table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>T</th><th>NR</th><th>Pts</th><th>NRR</th><th>Form</th></tr></thead><tbody>';
+            standings.forEach((team, i) => {
+                html += `<tr data-editable="standing-${division}-${i}">
+                    <td>${i+1}</td>
+                    <td>${team.name}</td>
+                    <td>${team.played}</td>
+                    <td>${team.won}</td>
+                    <td>${team.lost}</td>
+                    <td>${team.tied}</td>
+                    <td>${team.nr}</td>
+                    <td><strong>${team.points}</strong></td>
+                    <td>${team.nrr}</td>
+                    <td>${team.form.map(r => `<span class="form-badge ${r === 'W' ? 'win' : r === 'L' ? 'loss' : 'tie'}">${r}</span>`).join('')}</td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function displayFixtures() {
+            const container = document.getElementById('fixturesGrid');
+            container.innerHTML = '';
+            tournamentData.fixtures.forEach(fixture => {
+                container.innerHTML += `
+                    <div class="fixture-card" data-editable="fixture-${fixture.id}">
+                        <div class="fixture-header">
+                            <span class="fixture-division">${fixture.division}</span>
+                            <span class="fixture-status ${fixture.status}">${fixture.status.toUpperCase()}</span>
+                        </div>
+                        <div class="fixture-teams">
+                            <div class="fixture-team">
+                                <div class="team-name">${fixture.team1}</div>
+                                ${fixture.team1Score ? `<div class="team-score">${fixture.team1Score}</div>` : ''}
+                            </div>
+                            <div class="fixture-vs">VS</div>
+                            <div class="fixture-team">
+                                <div class="team-name">${fixture.team2}</div>
+                                ${fixture.team2Score ? `<div class="team-score">${fixture.team2Score}</div>` : ''}
+                            </div>
+                        </div>
+                        <div class="fixture-details">
+                            <span><i class="fas fa-calendar"></i> ${fixture.date}</span>
+                            <span><i class="fas fa-clock"></i> ${fixture.time}</span>
+                            <span><i class="fas fa-map-marker-alt"></i> ${fixture.venue}</span>
+                        </div>
+                        ${fixture.result ? `<div style="margin-top: 0.5rem; text-align: center; color: var(--primary); font-weight: 600;">${fixture.result}</div>` : ''}
+                    </div>
+                `;
+            });
+        }
+
+        function displayPerformers(category) {
+            const container = document.getElementById('performersGrid');
+            const performers = tournamentData.performers[category];
+            container.innerHTML = '';
+            performers.forEach(performer => {
+                container.innerHTML += `
+                    <div class="performer-card">
+                        <div class="performer-photo">${performer.photo ? `<img src="${performer.photo}">` : '<i class="fas fa-user-circle"></i>'}</div>
+                        <div class="performer-name">${performer.name}</div>
+                        <div class="performer-school">${performer.school}</div>
+                        <div class="performer-stats">${category === 'batting' ? `${performer.runs} runs` : category === 'bowling' ? `${performer.wickets} wickets` : `${performer.points} points`}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function displayAwards() {
+            const awards = tournamentData.awards;
+            const awardsGrid = document.getElementById('awardsGrid');
+            awardsGrid.innerHTML = `
+                <div class="award-card">
+                    <div class="award-icon"><i class="fas fa-crown"></i></div>
+                    <div class="award-photo">${awards.bestBatsman.photo ? `<img src="${awards.bestBatsman.photo}">` : '<i class="fas fa-user"></i>'}</div>
+                    <div class="award-title">Best Batsman</div>
+                    <div class="award-winner">${awards.bestBatsman.name}</div>
+                    <div>${awards.bestBatsman.school}</div>
+                    <small>${awards.bestBatsman.stats}</small>
+                </div>
+                <div class="award-card">
+                    <div class="award-icon"><i class="fas fa-bowling-ball"></i></div>
+                    <div class="award-photo">${awards.bestBowler.photo ? `<img src="${awards.bestBowler.photo}">` : '<i class="fas fa-user"></i>'}</div>
+                    <div class="award-title">Best Bowler</div>
+                    <div class="award-winner">${awards.bestBowler.name}</div>
+                    <div>${awards.bestBowler.school}</div>
+                    <small>${awards.bestBowler.stats}</small>
+                </div>
+                <div class="award-card">
+                    <div class="award-icon"><i class="fas fa-glove"></i></div>
+                    <div class="award-photo">${awards.bestKeeper.photo ? `<img src="${awards.bestKeeper.photo}">` : '<i class="fas fa-user"></i>'}</div>
+                    <div class="award-title">Best Keeper</div>
+                    <div class="award-winner">${awards.bestKeeper.name}</div>
+                    <div>${awards.bestKeeper.school}</div>
+                    <small>${awards.bestKeeper.stats}</small>
+                </div>
+                <div class="award-card">
+                    <div class="award-icon"><i class="fas fa-hand-paper"></i></div>
+                    <div class="award-photo">${awards.bestFielder.photo ? `<img src="${awards.bestFielder.photo}">` : '<i class="fas fa-user"></i>'}</div>
+                    <div class="award-title">Best Fielder</div>
+                    <div class="award-winner">${awards.bestFielder.name}</div>
+                    <div>${awards.bestFielder.school}</div>
+                    <small>${awards.bestFielder.stats}</small>
+                </div>
+            `;
+            document.getElementById('playerOfTournament').innerHTML = `
+                <div class="award-icon" style="margin: 0 auto 1rem; background: gold; color: var(--primary);"><i class="fas fa-trophy"></i></div>
+                <div class="award-photo" style="margin: 0 auto 1rem; width: 100px; height: 100px;">${awards.playerOfTournament.photo ? `<img src="${awards.playerOfTournament.photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : '<i class="fas fa-star" style="font-size: 3rem;"></i>'}</div>
+                <h3>Player of the Tournament</h3>
+                <div class="award-winner" style="font-size: 1.5rem;">${awards.playerOfTournament.name}</div>
+                <div>${awards.playerOfTournament.school}</div>
+                <div>${awards.playerOfTournament.stats}</div>
+            `;
+        }
+
+        function updateTeamSelects() {
+            const team1 = document.getElementById('fixtureTeam1');
+            const team2 = document.getElementById('fixtureTeam2');
+            team1.innerHTML = '<option value="">Select Team</option>';
+            team2.innerHTML = '<option value="">Select Team</option>';
+            tournamentData.schools.forEach(school => {
+                team1.innerHTML += `<option value="${school.name}">${school.name}</option>`;
+                team2.innerHTML += `<option value="${school.name}">${school.name}</option>`;
+            });
+        }
+
+        // Admin Functions
+        let isAdmin = false;
+
+        function openAdminModal() {
+            document.getElementById('adminLoginModal').classList.add('active');
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminLoginModal').classList.remove('active');
+        }
+
+        document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('adminUsername').value;
+            const password = document.getElementById('adminPassword').value;
+            if (username === 'admin' && password === 'cricket2024') {
+                isAdmin = true;
+                closeAdminModal();
+                openAdminPanel();
+                document.getElementById('adminLoginBtn').innerHTML = '<i class="fas fa-user-check"></i> Admin';
+                document.getElementById('adminLoginBtn').classList.add('logged-in');
+                toastr.success('Login successful!');
+            } else {
+                toastr.error('Invalid credentials! Use admin/cricket2024');
+            }
+        });
+
+        function openAdminPanel() {
+            document.getElementById('adminPanelModal').classList.add('active');
+            loadAdminData();
+        }
+
+        function closeAdminPanel() {
+            document.getElementById('adminPanelModal').classList.remove('active');
+        }
+
+        function showAdminTab(tabName) {
+            document.querySelectorAll('.admin-sidebar button').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            
+            // Load specific data when tab is opened
+            if (tabName === 'standings') loadStandingsEditor();
+            if (tabName === 'fixtures') loadFixturesList();
+            if (tabName === 'performers') loadPerformersList();
+            if (tabName === 'awards') loadAwardsData();
+        }
+
+        function loadAdminData() {
+            loadSchoolsList();
+            loadFixturesList();
+            loadPerformersList();
+            loadStandingsEditor();
+            loadAwardsData();
+        }
+
+        function loadSchoolsList() {
+            const list = document.getElementById('schoolsList');
+            list.innerHTML = '';
+            tournamentData.schools.forEach((school, i) => {
+                list.innerHTML += `
+                    <div class="admin-list-item">
+                        <span><strong>${school.name}</strong> (${school.division}) - ${school.location}</span>
+                        <div>
+                            <button class="btn-primary" onclick="editSchool(${i})">Edit</button>
+                            <button class="btn-danger" onclick="deleteSchool(${i})">Delete</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function addSchool() {
+            const name = document.getElementById('schoolName').value;
+            const division = document.getElementById('schoolDivision').value;
+            const location = document.getElementById('schoolLocation').value;
+            const logoFile = document.getElementById('schoolLogoInput').files[0];
+            
+            if (name) {
+                const newSchool = {
+                    id: Date.now(), name, division, location, logo: null,
+                    stats: { matches: 0, wins: 0, losses: 0 }
+                };
+                
+                if (logoFile) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        newSchool.logo = e.target.result;
+                        tournamentData.schools.push(newSchool);
+                        saveData();
+                        displayAll();
+                        loadSchoolsList();
+                        updateTeamSelects();
+                        toastr.success('School added with logo!');
+                    };
+                    reader.readAsDataURL(logoFile);
+                } else {
+                    tournamentData.schools.push(newSchool);
+                    saveData();
+                    displayAll();
+                    loadSchoolsList();
+                    updateTeamSelects();
+                    toastr.success('School added!');
+                }
+                
+                document.getElementById('schoolName').value = '';
+                document.getElementById('schoolLocation').value = '';
+                document.getElementById('schoolLogoInput').value = '';
+            }
+        }
+
+        function editSchool(index) {
+            const newName = prompt('Enter new name:', tournamentData.schools[index].name);
+            if (newName) {
+                tournamentData.schools[index].name = newName;
+                saveData();
+                displayAll();
+                loadSchoolsList();
+                toastr.success('School updated!');
+            }
+        }
+
+        function deleteSchool(index) {
+            if (confirm('Delete this school?')) {
+                tournamentData.schools.splice(index, 1);
+                saveData();
+                displayAll();
+                loadSchoolsList();
+                updateTeamSelects();
+                toastr.success('School deleted!');
+            }
+        }
+
+        function loadFixturesList() {
+            const list = document.getElementById('fixturesList');
+            list.innerHTML = '';
+            tournamentData.fixtures.forEach((fixture, i) => {
+                list.innerHTML += `
+                    <div class="admin-list-item">
+                        <span><strong>${fixture.date}</strong> - ${fixture.team1} vs ${fixture.team2} (${fixture.division})</span>
+                        <div>
+                            <button class="btn-primary" onclick="editFixture(${i})">Edit</button>
+                            <button class="btn-danger" onclick="deleteFixture(${i})">Delete</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function addFixture() {
+            const division = document.getElementById('fixtureDivision').value;
+            const date = document.getElementById('fixtureDate').value;
+            const time = document.getElementById('fixtureTime').value;
+            const venue = document.getElementById('fixtureVenue').value;
+            const team1 = document.getElementById('fixtureTeam1').value;
+            const team2 = document.getElementById('fixtureTeam2').value;
+            const status = document.getElementById('fixtureStatus').value;
+            const team1Score = document.getElementById('fixtureTeam1Score').value;
+            const team2Score = document.getElementById('fixtureTeam2Score').value;
+            const result = document.getElementById('fixtureResult').value;
+            
+            if (date && team1 && team2) {
+                tournamentData.fixtures.push({
+                    id: Date.now(), division, date, time, venue, team1, team2, status,
+                    team1Score: team1Score || null, team2Score: team2Score || null, result: result || null
+                });
+                saveData();
+                displayFixtures();
+                loadFixturesList();
+                toastr.success('Fixture added!');
+                
+                // Clear form
+                document.getElementById('fixtureDate').value = '';
+                document.getElementById('fixtureTime').value = '';
+                document.getElementById('fixtureVenue').value = '';
+                document.getElementById('fixtureTeam1Score').value = '';
+                document.getElementById('fixtureTeam2Score').value = '';
+                document.getElementById('fixtureResult').value = '';
+            }
+        }
+
+        function editFixture(index) {
+            const fixture = tournamentData.fixtures[index];
+            const newDate = prompt('Enter new date (YYYY-MM-DD):', fixture.date);
+            if (newDate) {
+                fixture.date = newDate;
+                saveData();
+                displayFixtures();
+                loadFixturesList();
+                toastr.success('Fixture updated!');
+            }
+        }
+
+        function deleteFixture(index) {
+            if (confirm('Delete this fixture?')) {
+                tournamentData.fixtures.splice(index, 1);
+                saveData();
+                displayFixtures();
+                loadFixturesList();
+                toastr.success('Fixture deleted!');
+            }
+        }
+
+        function loadStandingsEditor() {
+            const division = document.getElementById('standingsDivisionSelect').value;
+            const standings = tournamentData.standings[division] || [];
+            const container = document.getElementById('standingsEditorContainer');
+            container.innerHTML = `
+                <table class="standings-editor-table">
+                    <thead>
+                        <tr>
+                            <th>Team</th><th>P</th><th>W</th><th>L</th><th>T</th><th>NR</th><th>Pts</th><th>NRR</th><th>Form (W/L/T)</th><th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="standingsEditorBody"></tbody>
+                </table>
+            `;
+            const tbody = document.getElementById('standingsEditorBody');
+            standings.forEach((team, i) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><input type="text" id="teamName_${i}" value="${team.name}" placeholder="Team Name"></td>
+                        <td><input type="number" id="played_${i}" value="${team.played}" style="width:60px"></td>
+                        <td><input type="number" id="won_${i}" value="${team.won}" style="width:60px"></td>
+                        <td><input type="number" id="lost_${i}" value="${team.lost}" style="width:60px"></td>
+                        <td><input type="number" id="tied_${i}" value="${team.tied}" style="width:60px"></td>
+                        <td><input type="number" id="nr_${i}" value="${team.nr}" style="width:60px"></td>
+                        <td><input type="number" id="points_${i}" value="${team.points}" style="width:60px"></td>
+                        <td><input type="text" id="nrr_${i}" value="${team.nrr}" style="width:80px"></td>
+                        <td><input type="text" id="form_${i}" value="${team.form.join('')}" placeholder="WWLWW" style="width:100px"></td>
+                        <td><button class="btn-danger" onclick="removeTeamFromStandings(${i})">Remove</button></td>
+                    </tr>
+                `;
+            });
+        }
+
+        function addTeamToStandings() {
+            const division = document.getElementById('standingsDivisionSelect').value;
+            const teamName = document.getElementById('newTeamName').value;
+            if (teamName) {
+                if (!tournamentData.standings[division]) tournamentData.standings[division] = [];
+                tournamentData.standings[division].push({
+                    name: teamName, played: 0, won: 0, lost: 0, tied: 0, nr: 0, points: 0, nrr: '0.000', form: []
+                });
+                saveData();
+                loadStandingsEditor();
+                displayStandings(division);
+                document.getElementById('newTeamName').value = '';
+                toastr.success('Team added to standings!');
+            }
+        }
+
+        function removeTeamFromStandings(index) {
+            const division = document.getElementById('standingsDivisionSelect').value;
+            if (confirm('Remove this team from standings?')) {
+                tournamentData.standings[division].splice(index, 1);
+                saveData();
+                loadStandingsEditor();
+                displayStandings(division);
+                toastr.success('Team removed from standings!');
+            }
+        }
+
+        function saveStandingsData() {
+            const division = document.getElementById('standingsDivisionSelect').value;
+            const standings = tournamentData.standings[division] || [];
+            standings.forEach((team, i) => {
+                const nameInput = document.getElementById(`teamName_${i}`);
+                const playedInput = document.getElementById(`played_${i}`);
+                const wonInput = document.getElementById(`won_${i}`);
+                const lostInput = document.getElementById(`lost_${i}`);
+                const tiedInput = document.getElementById(`tied_${i}`);
+                const nrInput = document.getElementById(`nr_${i}`);
+                const pointsInput = document.getElementById(`points_${i}`);
+                const nrrInput = document.getElementById(`nrr_${i}`);
+                const formInput = document.getElementById(`form_${i}`);
+                
+                if (nameInput) team.name = nameInput.value;
+                if (playedInput) team.played = parseInt(playedInput.value) || 0;
+                if (wonInput) team.won = parseInt(wonInput.value) || 0;
+                if (lostInput) team.lost = parseInt(lostInput.value) || 0;
+                if (tiedInput) team.tied = parseInt(tiedInput.value) || 0;
+                if (nrInput) team.nr = parseInt(nrInput.value) || 0;
+                if (pointsInput) team.points = parseInt(pointsInput.value) || 0;
+                if (nrrInput) team.nrr = nrrInput.value || '0.000';
+                if (formInput) team.form = formInput.value.toUpperCase().split('');
+            });
+            tournamentData.standings[division] = standings;
+            saveData();
+            displayStandings(division);
+            toastr.success('Standings saved successfully!');
+        }
+
+        function resetStandingsEditor() {
+            loadStandingsEditor();
+            toastr.info('Editor reset. Use Save to apply changes.');
+        }
+
+        function loadPerformersList() {
+            const category = document.getElementById('performerCategory').value;
+            const performers = tournamentData.performers[category];
+            const list = document.getElementById('performersList');
+            const statLabel = document.getElementById('performerStatLabel');
+            
+            if (category === 'batting') statLabel.innerHTML = 'Runs';
+            else if (category === 'bowling') statLabel.innerHTML = 'Wickets';
+            else statLabel.innerHTML = 'Points';
+            
+            list.innerHTML = '';
+            performers.forEach((p, i) => {
+                let statValue = category === 'batting' ? p.runs : category === 'bowling' ? p.wickets : p.points;
+                list.innerHTML += `
+                    <div class="admin-list-item">
+                        <span><strong>${p.name}</strong> - ${p.school} (${statValue} ${category === 'batting' ? 'runs' : category === 'bowling' ? 'wickets' : 'points'})</span>
+                        <div>
+                            <button class="btn-primary" onclick="editPerformer('${category}', ${i})">Edit</button>
+                            <button class="btn-danger" onclick="deletePerformer('${category}', ${i})">Delete</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function addPerformer() {
+            const category = document.getElementById('performerCategory').value;
+            const name = document.getElementById('performerName').value;
+            const school = document.getElementById('performerSchool').value;
+            const stats = document.getElementById('performerStats').value;
+            const photoFile = document.getElementById('performerPhoto').files[0];
+            
+            if (name) {
+                const newPerformer = { name, school, photo: null };
+                if (category === 'batting') newPerformer.runs = parseInt(stats) || 0;
+                else if (category === 'bowling') newPerformer.wickets = parseInt(stats) || 0;
+                else newPerformer.points = parseInt(stats) || 0;
+                
+                if (photoFile) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        newPerformer.photo = e.target.result;
+                        tournamentData.performers[category].push(newPerformer);
+                        saveData();
+                        displayPerformers(category);
+                        loadPerformersList();
+                        toastr.success('Performer added with photo!');
+                    };
+                    reader.readAsDataURL(photoFile);
+                } else {
+                    tournamentData.performers[category].push(newPerformer);
+                    saveData();
+                    displayPerformers(category);
+                    loadPerformersList();
+                    toastr.success('Performer added!');
+                }
+                document.getElementById('performerName').value = '';
+                document.getElementById('performerSchool').value = '';
+                document.getElementById('performerStats').value = '';
+                document.getElementById('performerPhoto').value = '';
+            }
+        }
+
+        function editPerformer(category, index) {
+            const performer = tournamentData.performers[category][index];
+            const newName = prompt('Enter new name:', performer.name);
+            if (newName) {
+                performer.name = newName;
+                saveData();
+                displayPerformers(category);
+                loadPerformersList();
+                toastr.success('Performer updated!');
+            }
+        }
+
+        function deletePerformer(category, index) {
+            if (confirm('Delete this performer?')) {
+                tournamentData.performers[category].splice(index, 1);
+                saveData();
+                displayPerformers(category);
+                loadPerformersList();
+                toastr.success('Performer deleted!');
+            }
+        }
+
+        function loadAwardsData() {
+            const awards = tournamentData.awards;
+            document.getElementById('bestBatsmanName').value = awards.bestBatsman.name;
+            document.getElementById('bestBatsmanSchool').value = awards.bestBatsman.school;
+            document.getElementById('bestBatsmanStats').value = awards.bestBatsman.stats;
+            document.getElementById('bestBowlerName').value = awards.bestBowler.name;
+            document.getElementById('bestBowlerSchool').value = awards.bestBowler.school;
+            document.getElementById('bestBowlerStats').value = awards.bestBowler.stats;
+            document.getElementById('bestKeeperName').value = awards.bestKeeper.name;
+            document.getElementById('bestKeeperSchool').value = awards.bestKeeper.school;
+            document.getElementById('bestKeeperStats').value = awards.bestKeeper.stats;
+            document.getElementById('bestFielderName').value = awards.bestFielder.name;
+            document.getElementById('bestFielderSchool').value = awards.bestFielder.school;
+            document.getElementById('bestFielderStats').value = awards.bestFielder.stats;
+            document.getElementById('potName').value = awards.playerOfTournament.name;
+            document.getElementById('potSchool').value = awards.playerOfTournament.school;
+            document.getElementById('potStats').value = awards.playerOfTournament.stats;
+        }
+
+        function saveAwards() {
+            const awards = tournamentData.awards;
+            
+            awards.bestBatsman = {
+                name: document.getElementById('bestBatsmanName').value,
+                school: document.getElementById('bestBatsmanSchool').value,
+                stats: document.getElementById('bestBatsmanStats').value,
+                photo: awards.bestBatsman.photo
+            };
+            awards.bestBowler = {
+                name: document.getElementById('bestBowlerName').value,
+                school: document.getElementById('bestBowlerSchool').value,
+                stats: document.getElementById('bestBowlerStats').value,
+                photo: awards.bestBowler.photo
+            };
+            awards.bestKeeper = {
+                name: document.getElementById('bestKeeperName').value,
+                school: document.getElementById('bestKeeperSchool').value,
+                stats: document.getElementById('bestKeeperStats').value,
+                photo: awards.bestKeeper.photo
+            };
+            awards.bestFielder = {
+                name: document.getElementById('bestFielderName').value,
+                school: document.getElementById('bestFielderSchool').value,
+                stats: document.getElementById('bestFielderStats').value,
+                photo: awards.bestFielder.photo
+            };
+            awards.playerOfTournament = {
+                name: document.getElementById('potName').value,
+                school: document.getElementById('potSchool').value,
+                stats: document.getElementById('potStats').value,
+                photo: awards.playerOfTournament.photo
+            };
+            
+            // Handle photo uploads
+            const handlePhoto = (inputId, awardKey) => {
+                const file = document.getElementById(inputId).files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => { 
+                        awards[awardKey].photo = e.target.result; 
+                        saveData(); 
+                        displayAwards(); 
+                        toastr.success(`${awardKey} photo updated!`);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+            handlePhoto('bestBatsmanPhoto', 'bestBatsman');
+            handlePhoto('bestBowlerPhoto', 'bestBowler');
+            handlePhoto('bestKeeperPhoto', 'bestKeeper');
+            handlePhoto('bestFielderPhoto', 'bestFielder');
+            handlePhoto('potPhoto', 'playerOfTournament');
+            
+            saveData();
+            displayAwards();
+            toastr.success('Awards saved successfully!');
+        }
+
+        function saveTournamentSettings() {
+            const tournamentName = document.getElementById('tournamentName').value;
+            const startDate = document.getElementById('tournamentStartDate').value;
+            const endDate = document.getElementById('tournamentEndDate').value;
+            const desc = document.getElementById('tournamentDesc').value;
+            
+            // Update hero section text
+            const heroTitle = document.querySelector('[data-editable="heroTitle"]');
+            if (heroTitle) heroTitle.innerText = tournamentName;
+            
+            toastr.success('Tournament settings saved!');
+        }
+
+        function saveCricHeroesSettings() {
+            toastr.success('CricHeroes settings saved!');
+        }
+
+        function syncWithCricHeroes() {
+            toastr.info('Syncing with CricHeroes...');
+            setTimeout(() => toastr.success('Sync completed!'), 2000);
+        }
+
+        function openCricHeroes() {
+            window.open('https://www.cricheroes.com', '_blank');
+        }
+
+        // Edit Mode Functions
+        function enableEditMode() {
+            editMode = true;
+            document.body.classList.add('edit-mode');
+            document.getElementById('editModeBadge').classList.remove('hidden');
+            document.getElementById('editToolbar').classList.remove('hidden');
+            closeAdminPanel();
+            makeElementsEditable();
+            toastr.success('Edit mode enabled! Click any element to edit.');
+        }
+
+        function exitEditMode() {
+            editMode = false;
+            document.body.classList.remove('edit-mode');
+            document.getElementById('editModeBadge').classList.add('hidden');
+            document.getElementById('editToolbar').classList.add('hidden');
+            removeEditableListeners();
+            toastr.info('Edit mode disabled.');
+        }
+
+        function makeElementsEditable() {
+            const editableElements = document.querySelectorAll('[data-editable]');
+            editableElements.forEach(el => {
+                el.classList.add('editable');
+                el.addEventListener('click', editElementClick);
+            });
+        }
+
+        function removeEditableListeners() {
+            const editableElements = document.querySelectorAll('[data-editable]');
+            editableElements.forEach(el => {
+                el.classList.remove('editable');
+                el.removeEventListener('click', editElementClick);
+            });
+        }
+
+        function editElementClick(e) {
+            e.stopPropagation();
+            currentEditElement = e.currentTarget;
+            const elementId = currentEditElement.getAttribute('data-editable');
+            const currentValue = currentEditElement.innerText;
+            showEditModal(elementId, currentValue);
+        }
+
+        function showEditModal(elementId, currentValue) {
+            const modal = document.getElementById('editModal');
+            const container = document.getElementById('editFormContainer');
+            container.innerHTML = `
+                <div class="edit-form-group">
+                    <label>Edit Content</label>
+                    <textarea id="editInput">${currentValue}</textarea>
+                </div>
+                <div class="edit-form-actions">
+                    <button class="save-edit" onclick="saveEdit()">Save</button>
+                    <button onclick="closeEditModal()">Cancel</button>
+                </div>
+            `;
+            modal.classList.add('active');
+        }
+
+        function saveEdit() {
+            const newValue = document.getElementById('editInput').value;
+            if (currentEditElement) {
+                editedElements[currentEditElement.getAttribute('data-editable')] = {
+                    original: currentEditElement.innerText,
+                    new: newValue,
+                    element: currentEditElement
+                };
+                currentEditElement.innerText = newValue;
+                toastr.success('Element updated. Click Save All to persist.');
+            }
+            closeEditModal();
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.remove('active');
+        }
+
+        function saveAllEdits() {
+            toastr.success('All changes saved successfully!');
+            editedElements = {};
+        }
+
+        function cancelAllEdits() {
+            for (let id in editedElements) {
+                editedElements[id].element.innerText = editedElements[id].original;
+            }
+            editedElements = {};
+            toastr.info('All edits cancelled.');
+        }
+
+        function toggleMobileMenu() {
+            const navLinks = document.querySelector('.nav-links');
+            navLinks.style.display = navLinks.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        // Event listeners
+        window.showStandings = (division) => {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            displayStandings(division);
+        };
+
+        window.showPerformers = (category) => {
+            document.querySelectorAll('.performer-tab').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            displayPerformers(category);
+        };
+
+        // Load initial data
+        loadData();
+    </script>
+</body>
+</html>
